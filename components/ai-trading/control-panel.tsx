@@ -16,7 +16,7 @@ interface ControlPanelProps {
 }
 
 export function ControlPanel({ onRunAnalysis, isRunning }: ControlPanelProps) {
-    const [ticker, setTicker] = useState("NVDA");
+    const [ticker, setTicker] = useState("SFBT");
     const [date, setDate] = useState<Date>();
     const [useMock, setUseMock] = useState(false);
     const [depth, setDepth] = useState<"shallow" | "deep">("shallow");
@@ -51,7 +51,7 @@ export function ControlPanel({ onRunAnalysis, isRunning }: ControlPanelProps) {
                         <Input
                             type="text"
                             id="ticker"
-                            placeholder="e.g. AAPL"
+                            placeholder="e.g. SFBT"
                             value={ticker}
                             onChange={(e) => setTicker(e.target.value)}
                             className="w-full md:w-32 font-mono uppercase"

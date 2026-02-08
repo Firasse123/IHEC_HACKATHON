@@ -12,6 +12,8 @@ import { fetchRealTradingData } from "@/lib/api";
 import { AgentStatus } from "@/components/ai-trading/agent-card";
 import { Badge } from "@/components/ui/badge";
 import { ChevronRight } from "lucide-react";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
 
 export default function AITradingPage() {
     const [data, setData] = useState<TradingData | null>(null);
@@ -136,12 +138,19 @@ export default function AITradingPage() {
     return (
         <div className="container mx-auto px-4 py-8 max-w-7xl space-y-12">
             <div className="space-y-4">
-                <h1 className="text-4xl font-extrabold tracking-tight lg:text-5xl gradient-title">
-                    Institutional AI Trading Agent
-                </h1>
-                <p className="text-xl text-muted-foreground max-w-3xl">
-                    Multi-agent autonomous system for real-time market analysis, strategy formulation, and risk management.
-                </p>
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                        <h1 className="text-4xl font-extrabold tracking-tight lg:text-5xl gradient-title">
+                            Institutional AI Trading Agent
+                        </h1>
+                        <p className="text-xl text-muted-foreground max-w-3xl">
+                            Multi-agent autonomous system for real-time market analysis, strategy formulation, and risk management.
+                        </p>
+                    </div>
+                    <Link href="/investments/portfolio">
+                        <Button variant="outline">Manage Portfolio</Button>
+                    </Link>
+                </div>
             </div>
 
             <AIControlPanel onRunAnalysis={runAnalysis} isRunning={isRunning} />

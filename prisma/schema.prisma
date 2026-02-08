@@ -18,13 +18,16 @@ model User {
   id            String    @id @default(uuid())
   clerkUserId   String    @unique
   email         String    @unique
-  name          String?
-  imageUrl      String?
+  name          String
+  imageUrl      String
   transactions  Transaction[]
   accounts      Account[]
   budgets       Budget[]
   bills         Bill[]
   checks        Check[]
+  portfolioPositions PortfolioPosition[]
+  watchlistItems WatchlistItem[]
+  portfolios   Portfolio[]
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
 
@@ -138,6 +141,206 @@ model Check {
   @@map("checks")
 }
 
+model Stock {
+  id         String   @id @default(uuid())
+  symbol     String   @unique
+  name       String
+  nameFr     String?
+  nameAr     String?
+  sector     String?
+  marketCap  Decimal?
+  isActive   Boolean  @default(true)
+  prices     StockPrice[]
+  predictions Prediction[]
+  sentiments SentimentScore[]
+  anomalies  Anomaly[]
+  positions  PortfolioPosition[]
+  watchlists WatchlistItem[]
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([symbol])
+  @@map("stocks")
+}
+
+model StockPrice {
+  id        String   @id @default(uuid())
+  stockId   String
+  stock     Stock    @relation(fields: [stockId], references: [id], onDelete: Cascade)
+  date      DateTime
+  open      Decimal
+  high      Decimal
+  low       Decimal
+  close     Decimal
+  volume    Int
+  change    Decimal?
+  changePct Float?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([stockId, date])
+  @@index([date])
+  @@map("stock_prices")
+}
+
+model MarketIndex {
+  id        String   @id @default(uuid())
+  name      String
+  value     Decimal
+  change    Decimal?
+  changePct Float?
+  date      DateTime
+  time      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([name, date])
+  @@index([date])
+  @@map("market_indices")
+}
+
+model MarketStats {
+  id            String   @id @default(uuid())
+  date          DateTime @unique
+  totalVolume   Int
+  advancers     Int
+  decliners     Int
+  unchanged     Int
+  sentiment     String?
+  sentimentScore Float?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@map("market_stats")
+}
+
+model SentimentScore {
+  id        String   @id @default(uuid())
+  stockId   String
+  stock     Stock    @relation(fields: [stockId], references: [id], onDelete: Cascade)
+  date      DateTime
+  score     Float
+  sentiment String
+  source    String?
+  headline  String?
+  url       String?
+  language  String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([stockId, date])
+  @@map("sentiment_scores")
+}
+
+model Prediction {
+  id             String   @id @default(uuid())
+  stockId        String
+  stock          Stock    @relation(fields: [stockId], references: [id], onDelete: Cascade)
+  predictionDate DateTime
+  targetDate     DateTime
+  predictedPrice Decimal
+  confidence     Float
+  actualPrice    Decimal?
+  model          String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([stockId, targetDate])
+  @@map("predictions")
+}
+
+model Anomaly {
+  id          String   @id @default(uuid())
+  stockId     String
+  stock       Stock    @relation(fields: [stockId], references: [id], onDelete: Cascade)
+  type        String
+  severity    String
+  timestamp   DateTime
+  description String
+  metadata    Json?
+  resolved    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([stockId, timestamp])
+  @@map("anomalies")
+}
+
+model PortfolioPosition {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  stockId     String
+  stock       Stock    @relation(fields: [stockId], references: [id], onDelete: Cascade)
+  quantity    Decimal
+  avgPrice    Decimal
+  currentPrice Decimal
+  totalValue  Decimal
+  gainLoss    Decimal
+  gainLossPct Float
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([userId, stockId])
+  @@index([userId])
+  @@map("portfolio_positions")
+}
+
+model WatchlistItem {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  stockId   String
+  stock     Stock    @relation(fields: [stockId], references: [id], onDelete: Cascade)
+  addedAt   DateTime @default(now())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, stockId])
+  @@index([userId])
+  @@map("watchlist_items")
+}
+
+model Portfolio {
+  id           String   @id @default(uuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name         String
+  baseCurrency String
+  riskProfile  String?
+  description  String?
+  holdings     PortfolioHolding[]
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([userId])
+  @@map("portfolios")
+}
+
+model PortfolioHolding {
+  id            String    @id @default(uuid())
+  portfolioId   String
+  portfolio     Portfolio @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
+  assetType     AssetType
+  symbol        String
+  name          String
+  exchange      String?
+  currency      String
+  quantity      Decimal
+  avgPrice      Decimal
+  currentPrice  Decimal
+  marketValue   Decimal
+  costBasis     Decimal
+  unrealizedPnL Decimal
+  unrealizedPnLPct Float
+  allocationPct Float
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([portfolioId])
+  @@map("portfolio_holdings")
+}
+
 enum TransactionType {
   INCOME
   EXPENSE
@@ -187,4 +390,14 @@ enum CheckStatus {
   PENDING
   CLEARED
   BOUNCED
+}
+
+enum AssetType {
+  STOCK
+  FUND
+  ETF
+  BOND
+  CRYPTO
+  CASH
+  OTHER
 }

@@ -3,10 +3,10 @@ import Link from "next/link";
 
 const options = [
   {
-    title: "Invest in Startups",
+    title: "Invest in Small Businesses",
     description:
-      "Back high-potential founders and emerging technology with conviction.",
-    href: "/invest/invest4good/startups",
+      "Discover local SME opportunities and predict potential performance.",
+    href: "/invest/invest4good/small_buinesses",
     image: "/startup.png",
     accent: "from-amber-400/60 via-amber-500/20 to-transparent",
   },
