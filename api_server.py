@@ -18,17 +18,14 @@ import threading
 # Avoid OpenMP duplicate library error on Windows
 os.environ['KMP_DUPLICATE_LIB_OK'] = 'TRUE'
 
-# Sentiment imports
-from sentiment.scrapers import SentimentScrapers
-from sentiment.engine import predict_sentiment
-from sentiment.utils import extract_tickers
+# Anomaly Detection imports
+from anomaly_detector import AnomalyDetector
 
 # Prediction imports
 # Prediction imports
 from prediction.model import LSTMPipeline
 
-# Chat Engine
-from chat_engine import ChatEngine
+
 
 app = Flask(__name__)
 CORS(app)  # Enable CORS for frontend access
@@ -46,9 +43,7 @@ os.makedirs(DATA_DIR, exist_ok=True)
 # Initialize scraper
 scraper = BVMTScraper(language='en-gb')
 
-# Initialize Chat Engine
-print("Initializing Chat Engine...")
-chat_engine = ChatEngine()
+
 
 # Background scheduler for periodic updates
 scheduler = BackgroundScheduler()
@@ -77,84 +72,16 @@ def update_market_data():
             with open(f'{DATA_DIR}/news.json', 'w') as f:
                 json.dump({'news': news, 'updated': datetime.now().isoformat()}, f)
         
-        # Update Sentiment Data
-        update_sentiment_data()
+
+        # Update Anomaly Detection
+        run_anomaly_detection()
         
-        print(f"[{datetime.now()}] Market data and sentiment updated successfully")
+        print(f"[{datetime.now()}] Market data and anomalies updated successfully")
         
     except Exception as e:
         print(f"Error updating market data: {e}")
 
 
-def update_sentiment_data():
-    """Background task to fetch news and calculate sentiment"""
-    try:
-        print(f"[{datetime.now()}] Updating sentiment data...")
-        
-        # Load ticker config
-        with open("sentiment/config.yaml", "r") as f:
-            tickers_dict = yaml.safe_load(f)["tickers"]
-
-        articles = []
-        articles += SentimentScrapers.fetch_ilboursa_articles()
-        articles += SentimentScrapers.fetch_tustex_articles()
-        articles += SentimentScrapers.fetch_bvmt_articles()
-
-        agg = defaultdict(lambda: {
-            "sum": 0.0,
-            "count": 0,
-            "counts": {"positive": 0, "neutral": 0, "negative": 0},
-            "articles": []
-        })
-
-        for a in articles:
-            lang = detect_lang(a["title"])
-            if lang not in ("fr", "ar"):
-                continue
-
-            tickers = extract_tickers(a["title"], a["text"], tickers_dict)
-            if not tickers:
-                continue
-
-            label, score = predict_sentiment(a["title"], a["text"])
-            
-            # Simple scoring: positive = score, negative = -score, neutral = 0
-            signed_score = score if label == "positive" else -score if label == "negative" else 0.0
-
-            for t in tickers:
-                agg[t]["sum"] += signed_score
-                agg[t]["count"] += 1
-                agg[t]["counts"][label] += 1
-                agg[t]["articles"].append({
-                    "title": a["title"],
-                    "source": a["source"],
-                    "url": a["url"],
-                    "label": label,
-                    "score": score,
-                    "date": a["published_at"]
-                })
-
-        sentiment_results = {}
-        for ticker, v in agg.items():
-            mean = v["sum"] / max(v["count"], 1)
-            final_label = "positive" if mean > 0.05 else "negative" if mean < -0.05 else "neutral"
-
-            sentiment_results[ticker] = {
-                "ticker": ticker,
-                "sentiment_score": round(mean, 4),
-                "label": final_label,
-                "counts": v["counts"],
-                "articles": v["articles"][:5], # Keep top 5 latest
-                "updated_at": datetime.now().isoformat()
-            }
-
-        with open(f'{DATA_DIR}/sentiment.json', 'w', encoding='utf-8') as f:
-            json.dump(sentiment_results, f, ensure_ascii=False, indent=2)
-            
-        print(f"[{datetime.now()}] Sentiment data updated successfully")
-
-    except Exception as e:
-        print(f"Error updating sentiment data: {e}")
 
 
 def update_all_predictions():
@@ -215,6 +142,61 @@ def health_check():
         'timestamp': datetime.now().isoformat()
     })
 
+
+# --- Anomaly Detection Functions ---
+
+def run_anomaly_detection():
+    """Run anomaly detection on all stocks"""
+    try:
+        print(f"[{datetime.now()}] Running anomaly detection...")
+        detector = AnomalyDetector(data_dir=DATA_DIR)
+        anomalies = detector.analyze_all()
+        
+        with open(f'{DATA_DIR}/anomalies.json', 'w') as f:
+            json.dump(anomalies, f, indent=2)
+        
+        print(f"[{datetime.now()}] Anomaly detection completed: {len(anomalies)} found")
+        return anomalies
+    except Exception as e:
+        print(f"Error running anomaly detection: {e}")
+        return []
+
+# --- API Endpoints ---
+
+@app.route('/api/anomalies/list', methods=['GET'])
+@cache.cached(timeout=60)
+def get_anomalies():
+    """Get list of current market anomalies"""
+    try:
+        if os.path.exists(f'{DATA_DIR}/anomalies.json'):
+            with open(f'{DATA_DIR}/anomalies.json', 'r') as f:
+                return jsonify(json.load(f))
+        return jsonify([])
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/anomalies/detect', methods=['POST'])
+def trigger_detection():
+    """Manually trigger anomaly detection"""
+    try:
+        anomalies = run_anomaly_detection()
+        return jsonify({
+            'status': 'success',
+            'count': len(anomalies),
+            'timestamp': datetime.now().isoformat()
+        })
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/anomalies/stock/<symbol>', methods=['GET'])
+def get_stock_anomalies(symbol):
+    """Get anomalies for a specific stock"""
+    try:
+        detector = AnomalyDetector(data_dir=DATA_DIR)
+        anomalies = detector.analyze_stock(symbol)
+        return jsonify(anomalies)
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
 
 @app.route('/api/market/overview', methods=['GET'])
 @cache.cached(timeout=300)
@@ -491,35 +473,6 @@ def get_all_predictions():
     except Exception as e:
         return jsonify({'error': str(e)}), 500
 
-@app.route('/api/sentiment/market', methods=['GET'])
-@cache.cached(timeout=600)
-def get_market_sentiment():
-    """Get summarized sentiment for all stocks"""
-    try:
-        with open(f'{DATA_DIR}/sentiment.json', 'r') as f:
-            data = json.load(f)
-            return jsonify(data)
-    except FileNotFoundError:
-        return jsonify({'error': 'Sentiment data not available'}), 404
-    except Exception as e:
-        return jsonify({'error': str(e)}), 500
-
-
-@app.route('/api/sentiment/stock/<symbol>', methods=['GET'])
-def get_stock_sentiment(symbol):
-    """Get sentiment for a specific stock"""
-    try:
-        with open(f'{DATA_DIR}/sentiment.json', 'r') as f:
-            data = json.load(f)
-            symbol = symbol.upper()
-            if symbol in data:
-                return jsonify(data[symbol])
-            else:
-                return jsonify({'error': f'No sentiment data for {symbol}'}), 404
-    except FileNotFoundError:
-        return jsonify({'error': 'Sentiment data not available'}), 404
-    except Exception as e:
-        return jsonify({'error': str(e)}), 500
 
 
 @app.route('/api/refresh', methods=['POST'])
@@ -537,25 +490,6 @@ def force_refresh():
         return jsonify({'error': str(e)}), 500
 
 
-@app.route('/api/chat', methods=['POST'])
-def chat():
-    """Chat with the RAG expert"""
-    try:
-        data = request.get_json()
-        if not data or 'query' not in data:
-            return jsonify({'error': 'Query parameter required'}), 400
-        
-        query = data.get('query')
-        response = chat_engine.ask(query)
-        
-        return jsonify({
-            'query': query,
-            'response': response,
-            'timestamp': datetime.now().isoformat()
-        })
-    except Exception as e:
-        print(f"Chat API Error: {e}")
-        return jsonify({'error': str(e)}), 500
 
 
 
@@ -575,8 +509,6 @@ def init_scheduler():
     """Initialize background scheduler for data updates"""
     # Update market data every hour
     scheduler.add_job(func=update_market_data, trigger="interval", hours=1)
-    # Update sentiment every 6 hours
-    scheduler.add_job(func=update_sentiment_data, trigger="interval", hours=6)
     # Update predictions daily
     scheduler.add_job(func=update_all_predictions, trigger="cron", hour=1) # 1 AM
     
@@ -603,8 +535,6 @@ if __name__ == '__main__':
     print("  GET  /api/news                - Latest news")
     print("  GET  /api/search?q=<query>    - Search stocks")
     print("  GET  /api/sectors             - Sectors list")
-    print("  GET  /api/sentiment/market    - Overall sentiment")
-    print("  GET  /api/sentiment/stock/<sym> - Stock sentiment")
     print("  POST /api/refresh             - Force data refresh")
     
     app.run(debug=True, host='0.0.0.0', port=5000)

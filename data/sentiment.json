@@ -1,7 +1,7 @@
 {
   "ATTIJARI": {
     "ticker": "ATTIJARI",
-    "sentiment_score": 0.3427,
+    "sentiment_score": 0.6459,
     "label": "positive",
     "counts": {
       "positive": 3,
@@ -14,31 +14,31 @@
         "source": "tustex",
         "url": "https://www.tustex.com/bourse-assemblees-bilans-dividendes/attijari-leasing-un-benefice-de-10-md-en-2025",
         "label": "positive",
-        "score": 0.34271371364593506,
-        "date": "2026-02-08T06:03:09.329352"
+        "score": 0.6458638906478882,
+        "date": "2026-02-08T07:20:46.845364"
       },
       {
         "title": "Attijari Leasing : Un bénéfice de 10 MD en 2025",
         "source": "tustex",
         "url": "https://www.tustex.com/bourse-assemblees-bilans-dividendes/attijari-leasing-un-benefice-de-10-md-en-2025",
         "label": "positive",
-        "score": 0.34271371364593506,
-        "date": "2026-02-08T06:03:09.330254"
+        "score": 0.6458638906478882,
+        "date": "2026-02-08T07:20:46.845544"
       },
       {
         "title": "Attijari Leasing : Un bénéfice de 10 MD en 2025",
         "source": "tustex",
         "url": "https://www.tustex.com/bourse-assemblees-bilans-dividendes/attijari-leasing-un-benefice-de-10-md-en-2025",
         "label": "positive",
-        "score": 0.34271371364593506,
-        "date": "2026-02-08T06:03:09.334317"
+        "score": 0.6458638906478882,
+        "date": "2026-02-08T07:20:46.845623"
       }
     ],
-    "updated_at": "2026-02-08T07:03:33.361229"
+    "updated_at": "2026-02-08T08:20:48.111529"
   },
   "BNA": {
     "ticker": "BNA",
-    "sentiment_score": 0.3429,
+    "sentiment_score": 0.6803,
     "label": "positive",
     "counts": {
       "positive": 3,
@@ -51,26 +51,26 @@
         "source": "tustex",
         "url": "https://www.tustex.com/bourse-opinion/bna-des-niveaux-de-valorisation-attractifs-et-un-rendement-en-dividende-seduisant-selon-bna-capitaux",
         "label": "positive",
-        "score": 0.342978835105896,
-        "date": "2026-02-08T06:03:09.330221"
+        "score": 0.7772452235221863,
+        "date": "2026-02-08T07:20:46.845539"
       },
       {
         "title": "Bourse de Tunis : Le Tunindex repart à la hausse dans un marché animé par BNA",
         "source": "tustex",
         "url": "https://www.tustex.com/bourse-analyse-marche/bourse-de-tunis-le-tunindex-repart-a-la-hausse-dans-un-marche-anime-par-bna",
         "label": "positive",
-        "score": 0.34275999665260315,
-        "date": "2026-02-08T06:03:09.330466"
+        "score": 0.48629409074783325,
+        "date": "2026-02-08T07:20:46.845581"
       },
       {
         "title": "BNA : Des niveaux de valorisation attractifs et un rendement en dividende séduisant selon BNA Capitaux",
         "source": "tustex",
         "url": "https://www.tustex.com/bourse-opinion/bna-des-niveaux-de-valorisation-attractifs-et-un-rendement-en-dividende-seduisant-selon-bna-capitaux",
         "label": "positive",
-        "score": 0.342978835105896,
-        "date": "2026-02-08T06:03:09.334282"
+        "score": 0.7772452235221863,
+        "date": "2026-02-08T07:20:46.845616"
       }
     ],
-    "updated_at": "2026-02-08T07:03:33.361250"
+    "updated_at": "2026-02-08T08:20:48.111540"
   }
 }

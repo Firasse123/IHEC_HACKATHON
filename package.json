@@ -1,7 +1,7 @@
 {
     "name": "bvmt-webscraper-dashboard",
     "version": "1.0.0",
-    "description": "BVMT Market Scraper and Dashboard with Sentiment Analysis",
+    "description": "BVMT Market Scraper and Dashboard",
     "main": "api_server.py",
     "scripts": {
         "start": "python api_server.py",
