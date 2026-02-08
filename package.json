@@ -1,0 +1,14 @@
+{
+    "name": "bvmt-webscraper-dashboard",
+    "version": "1.0.0",
+    "description": "BVMT Market Scraper and Dashboard with Sentiment Analysis",
+    "main": "api_server.py",
+    "scripts": {
+        "start": "python api_server.py",
+        "dev": "start python api_server.py && timeout /t 5 && start dashboard.html",
+        "install-py": "pip install -r requirements.txt"
+    },
+    "keywords": [],
+    "author": "",
+    "license": "ISC"
+}

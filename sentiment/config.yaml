@@ -1,0 +1,44 @@
+tickers:
+  BIAT:
+    - BIAT
+    - Banque Internationale Arabe de Tunisie
+
+  ATTIJARI:
+    - ATTIJARI
+    - Attijari Bank Tunisie
+
+  AMENBANK:
+    - AMEN BANK
+    - Amen Bank
+
+  BH:
+    - BH
+    - Banque de l'Habitat
+
+  BNA:
+    - BNA
+    - Banque Nationale Agricole
+
+  SFBT:
+    - SFBT
+    - Société de Fabrication des Boissons de Tunisie
+
+  STAR:
+    - STAR
+    - Société Tunisienne d'Assurances et de Réassurances
+
+  POULINA:
+    - POULINA
+    - Poulina Group Holding
+
+  DELICE:
+    - DELICE
+    - Délice Holding
+
+  UIB:
+    - UIB
+    - Union Internationale de Banques
+  STB:
+    - STB 
+    - Société Tunisienne de Banque
+  
