@@ -88,3 +88,7 @@ RATE_LIMIT_CONFIG = {
     'default_limits': ['200 per day', '50 per hour'],
     'storage_url': 'memory://',
 }
+
+# RAG Configuration
+OPENROUTER_API_KEY = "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"
+OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"

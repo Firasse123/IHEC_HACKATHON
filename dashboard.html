@@ -503,6 +503,127 @@
             padding: 2px 6px;
             border-radius: 4px;
         }
+
+        .article-ticker {
+            font-weight: 700;
+            color: var(--primary);
+            background: rgba(37, 99, 235, 0.1);
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+
+        /* Chat Widget Styles */
+        .chat-fab {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            width: 60px;
+            height: 60px;
+            background: var(--primary);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            transition: transform 0.2s;
+            color: white;
+        }
+
+        .chat-fab:hover {
+            transform: scale(1.1);
+        }
+
+        .chat-window {
+            position: fixed;
+            bottom: 7rem;
+            right: 2rem;
+            width: 380px;
+            height: 550px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            z-index: 1000;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+            display: none;
+        }
+
+        .chat-header {
+            background: var(--primary-dark);
+            padding: 1rem;
+            border-radius: 12px 12px 0 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .chat-messages {
+            flex: 1;
+            padding: 1rem;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .message {
+            padding: 0.75rem;
+            border-radius: 8px;
+            max-width: 85%;
+            word-wrap: break-word;
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+
+        .message.user {
+            background: var(--primary);
+            align-self: flex-end;
+            color: white;
+        }
+
+        .message.bot {
+            background: var(--bg-dark);
+            border: 1px solid var(--border);
+            align-self: flex-start;
+            color: var(--text-primary);
+        }
+
+        .chat-input-area {
+            padding: 1rem;
+            border-top: 1px solid var(--border);
+            display: flex;
+            gap: 0.5rem;
+            background: var(--bg-card);
+            border-radius: 0 0 12px 12px;
+        }
+
+        .chat-input {
+            flex: 1;
+            padding: 0.75rem;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            font-family: inherit;
+        }
+
+        .chat-input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .send-btn {
+            background: var(--success);
+            border: none;
+            padding: 0 1.25rem;
+            border-radius: 6px;
+            cursor: pointer;
+            color: white;
+            font-weight: 600;
+        }
     </style>
 </head>
 
@@ -630,6 +751,31 @@
         </div>
     </div>
 
+    <!-- Chat Widget HTML -->
+    <div class="chat-fab" onclick="toggleChat()" title="Chat with AI Expert">
+        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+        </svg>
+    </div>
+
+    <div class="chat-window" id="chatWindow">
+        <div class="chat-header">
+            <h3 class="card-title" style="font-size: 1rem; margin-bottom: 0;">🤖 Market Expert AI</h3>
+            <span class="close-modal" style="position: static; font-size: 1.5rem; line-height: 1;"
+                onclick="toggleChat()">&times;</span>
+        </div>
+        <div class="chat-messages" id="chatMessages">
+            <div class="message bot">👋 Hello! I am your AI Trading Expert. I can analyze the Tunisian market, stocks,
+                and trends for you. Ask me anything!</div>
+        </div>
+        <div class="chat-input-area">
+            <input type="text" class="chat-input" id="chatInput" placeholder="Ask about stocks, trends..."
+                onkeypress="handleChatKey(event)">
+            <button class="send-btn" onclick="sendChatMessage()">Send</button>
+        </div>
+    </div>
+
     <script>
         const API_BASE_URL = 'http://localhost:5000/api';
         let allCompanies = [];
@@ -654,8 +800,13 @@
                 updateLastUpdated(data.timestamp);
             } catch (error) {
                 console.error('Error fetching market overview:', error);
-                showError('Failed to load market overview');
+                showError('Failed to connect to the server. Is "start_server.bat" running?');
             }
+        }
+
+        function showError(message) {
+            const container = document.getElementById('errorContainer');
+            container.innerHTML = `<div class="error">${message}</div>`;
         }
 
         // Fetch and display companies
@@ -1175,7 +1326,71 @@
 
         // Start the dashboard
         init();
+            }
+        });
+
+        // Chat Widget Logic
+        function toggleChat() {
+            const chatWin = document.getElementById('chatWindow');
+            if (chatWin.style.display === 'none' || !chatWin.style.display) {
+                chatWin.style.display = 'flex';
+                document.getElementById('chatInput').focus();
+            } else {
+                chatWin.style.display = 'none';
+            }
+        }
+
+        function handleChatKey(event) {
+            if (event.key === 'Enter') {
+                sendChatMessage();
+            }
+        }
+
+        async function sendChatMessage() {
+            const input = document.getElementById('chatInput');
+            const messages = document.getElementById('chatMessages');
+            const query = input.value.trim();
+
+            if (!query) return;
+
+            // Add user message
+            messages.innerHTML += `<div class="message user">${query}</div>`;
+            input.value = '';
+            messages.scrollTop = messages.scrollHeight;
+
+            // Add loading message
+            const loadingId = 'loading-' + Date.now();
+            messages.innerHTML += `<div class="message bot" id="${loadingId}">Analyzing... <span class="loading-dots">...</span></div>`;
+            messages.scrollTop = messages.scrollHeight;
+
+            try {
+                const response = await axios.post(`${API_BASE_URL}/chat`, { query: query });
+
+                // Remove loading and add response
+                const loadingEl = document.getElementById(loadingId);
+                if (loadingEl) loadingEl.remove();
+
+                // Format response (handle newlines and simple markdown)
+                let formattedResponse = response.data.response;
+                // Simple bold formatting
+                formattedResponse = formattedResponse.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+                // Newlines to breaks
+                formattedResponse = formattedResponse.replace(/\n/g, '<br>');
+
+                messages.innerHTML += `<div class="message bot">${formattedResponse}</div>`;
+                messages.scrollTop = messages.scrollHeight;
+
+            } catch (error) {
+                const loadingEl = document.getElementById(loadingId);
+                if (loadingEl) {
+                    loadingEl.innerHTML = '❌ Sorry, I encountered an error communicating with the expert.';
+                    loadingEl.classList.add('error');
+                }
+                console.error('Chat error:', error);
+            }
+        }
     </script>
+
 </body>
 
 </html>

@@ -24,7 +24,11 @@ from sentiment.engine import predict_sentiment
 from sentiment.utils import extract_tickers
 
 # Prediction imports
+# Prediction imports
 from prediction.model import LSTMPipeline
+
+# Chat Engine
+from chat_engine import ChatEngine
 
 app = Flask(__name__)
 CORS(app)  # Enable CORS for frontend access
@@ -41,6 +45,10 @@ os.makedirs(DATA_DIR, exist_ok=True)
 
 # Initialize scraper
 scraper = BVMTScraper(language='en-gb')
+
+# Initialize Chat Engine
+print("Initializing Chat Engine...")
+chat_engine = ChatEngine()
 
 # Background scheduler for periodic updates
 scheduler = BackgroundScheduler()
@@ -527,6 +535,28 @@ def force_refresh():
         })
     except Exception as e:
         return jsonify({'error': str(e)}), 500
+
+
+@app.route('/api/chat', methods=['POST'])
+def chat():
+    """Chat with the RAG expert"""
+    try:
+        data = request.get_json()
+        if not data or 'query' not in data:
+            return jsonify({'error': 'Query parameter required'}), 400
+        
+        query = data.get('query')
+        response = chat_engine.ask(query)
+        
+        return jsonify({
+            'query': query,
+            'response': response,
+            'timestamp': datetime.now().isoformat()
+        })
+    except Exception as e:
+        print(f"Chat API Error: {e}")
+        return jsonify({'error': str(e)}), 500
+
 
 
 # Error handlers

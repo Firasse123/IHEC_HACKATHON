@@ -19,7 +19,7 @@ os.makedirs(MODEL_DIR, exist_ok=True)
 class LSTMModel(nn.Module):
     def __init__(self):
         super().__init__()
-        self.lstm = nn.LSTM(1, 64, num_layers=2, batch_first=True, dropout=0.2)
+        self.lstm = nn.LSTM(1, 64, batch_first=True)
         self.fc = nn.Linear(64, 1)
 
     def forward(self, x):
@@ -42,10 +42,7 @@ class LSTMPipeline:
 
     def _load_resources(self):
         if os.path.exists(self.model_path):
-            try:
-                self.model.load_state_dict(torch.load(self.model_path, map_location=self.device))
-            except:
-                pass # Structure might have changed
+            self.model.load_state_dict(torch.load(self.model_path, map_location=self.device))
         
         if os.path.exists(self.scaler_path):
             with open(self.scaler_path, "rb") as f:
@@ -53,15 +50,14 @@ class LSTMPipeline:
 
     def train_or_update(self, history_prices):
         """
-        Train the model on the provided history.
+        Train the model on the provided history if it doesn't exist,
+        or update it if it does.
         """
-        if len(history_prices) < self.seq_len + 10:
+        if len(history_prices) < self.seq_len + 5:
+            # Need at least seq_len + some points to train
             return False
 
-        # Use up to 1000 last points for training if available
-        prices_subset = history_prices[-1000:]
-        prices = np.array(prices_subset).reshape(-1, 1)
-        
+        prices = np.array(history_prices).reshape(-1, 1)
         self.scaler = MinMaxScaler()
         prices_scaled = self.scaler.fit_transform(prices)
 
@@ -78,16 +74,11 @@ class LSTMPipeline:
         criterion = nn.MSELoss()
         
         self.model.train()
-        epochs = 100
-        for epoch in range(epochs):
+        for _ in range(50): # Optimized epochs for quick updates
             optimizer.zero_grad()
-            outputs = self.model(X)
-            loss = criterion(outputs, y)
+            loss = criterion(self.model(X), y)
             loss.backward()
             optimizer.step()
-            
-            if (epoch + 1) % 50 == 0:
-                print(f"[Training] {self.symbol} - Epoch {epoch+1}/{epochs}, Loss: {loss.item():.6f}")
 
         # Save model + scaler
         torch.save(self.model.state_dict(), self.model_path)

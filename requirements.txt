@@ -8,3 +8,7 @@ transformers
 torch
 pyyaml
 # lxml==4.9.3
+chromadb
+sentence-transformers
+pandas
+numpy
